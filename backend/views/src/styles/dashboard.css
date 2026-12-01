@@ -1,0 +1,736 @@
+/* =========================================================
+   DASHBOARD — css/dashboard.css
+   Colours and fonts come from theme.css (emerald + charcoal).
+   theme.css also styles .stat-card / .stat-number for the
+   dark homepage panel, so #stats resets them for this page.
+========================================================= */
+
+body[data-page="dashboard"] {
+    --dash-border: var(--line, #e4e8e4);
+    --dash-muted: var(--ink-3, #8a938e);
+    --dash-tint: var(--color-emerald-tint, #eef8f4);
+    --dash-hover: var(--color-primary-hover, #0c634a);
+    background: var(--bg, #f6f7f5);
+    color: var(--ink, #1a1f1d);
+    font-family: var(--ui);
+}
+
+#page {
+    flex: 1;
+    width: min(1180px, calc(100% - 40px));
+    margin: 28px auto 40px;
+}
+
+/* keyboard users can see where they are */
+body[data-page="dashboard"] button:focus-visible,
+body[data-page="dashboard"] select:focus-visible,
+body[data-page="dashboard"] a:focus-visible {
+    outline: 2px solid var(--emerald);
+    outline-offset: 2px;
+}
+
+
+/* ---- page header ---- */
+
+#top-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.welcome-text h1 {
+    margin-bottom: 4px;
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--charcoal);
+}
+
+.welcome-text p,
+.section-subtitle {
+    color: var(--dash-muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.header-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 15px;
+    border: 1px solid var(--dash-border);
+    border-radius: var(--radius-button, 9.5px);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.header-actions button:hover {
+    border-color: #c9d3ce;
+    background: #fafcfb;
+}
+
+#new-exam-btn {
+    border-color: var(--emerald);
+    background: var(--emerald);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(15, 122, 92, .22);
+}
+
+#new-exam-btn:hover {
+    border-color: var(--dash-hover);
+    background: var(--dash-hover);
+}
+
+/* dashboard.js hides Upload Data / New Exam with the hidden attribute */
+.header-actions button[hidden] {
+    display: none;
+}
+
+
+/* ---- error box ---- */
+
+.dashboardError {
+    margin: 0 0 16px;
+    padding: 11px 14px;
+    border: 1px solid #f3c9c4;
+    border-radius: 10px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dashboardError[hidden] {
+    display: none;
+}
+
+
+/* ---- statistics ---- */
+
+#stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+#stats .stats-filter {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+}
+
+#stats-period {
+    min-width: 130px;
+    padding: 8px 12px;
+    border: 1px solid var(--dash-border);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#stats-period:focus {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(15, 122, 92, .12);
+    outline: none;
+}
+
+/* undo the homepage's dark stat card from theme.css */
+#stats .stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--dash-border);
+    border-top: 3px solid var(--emerald);
+    border-radius: var(--radius-card, 14px);
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+    cursor: default;
+    transform: none;
+    transition: box-shadow .2s ease;
+}
+
+#stats .stat-card:hover {
+    transform: none;
+    box-shadow: var(--shadow-md);
+}
+
+#stats .stat-label {
+    margin: 0 0 10px;
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+#stats .stat-number {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--charcoal);
+    font-family: var(--serif);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+#stats .stat-number i {
+    color: var(--emerald);
+    font-size: 20px;
+}
+
+
+/* ---- "upload data first" notice ---- */
+
+.empty-data-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    border: 1px solid var(--emerald-soft);
+    border-left: 4px solid var(--emerald);
+    border-radius: 12px;
+    background: var(--dash-tint);
+    color: var(--ink);
+    font-size: 13.5px;
+}
+
+.empty-data-notice a {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--emerald);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.empty-data-notice a:hover {
+    background: var(--dash-hover);
+}
+
+.empty-data-notice[hidden] {
+    display: none;
+}
+
+
+/* ---- white panels ---- */
+
+.panel-card {
+    margin-bottom: 18px;
+    padding: 20px 22px;
+    border: 1px solid var(--dash-border);
+    border-radius: var(--radius-card, 14px);
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+}
+
+.section-title-bar {
+    margin-bottom: 14px;
+}
+
+.section-title-bar h3 {
+    margin: 0 0 3px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--charcoal);
+}
+
+
+/* ---- Upcoming / Previous tabs ---- */
+
+.exam-tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    background: var(--bg);
+}
+
+.exam-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+
+.exam-tab:hover {
+    color: var(--ink);
+}
+
+.exam-tab.active {
+    background: var(--paper);
+    color: var(--emerald);
+    box-shadow: 0 1px 3px rgba(33, 43, 40, .10);
+}
+
+.exam-tab span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.exam-tab.active span {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+}
+
+
+/* ---- exam list ---- */
+
+/* long lists scroll inside the panel instead of pushing the hall panel far down */
+.exam-scroll {
+    max-height: 520px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.exam-date-group {
+    margin-bottom: 16px;
+}
+
+.exam-date-group:last-child {
+    margin-bottom: 0;
+}
+
+.exam-date-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--dash-border);
+    color: var(--emerald);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.exam-grid {
+    display: grid;
+    gap: 10px;
+}
+
+.exam-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--dash-border);
+    border-left: 3px solid transparent;
+    border-radius: 10px;
+    background: var(--paper);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.exam-card:hover {
+    border-color: #c9dcd4;
+    background: #fbfdfc;
+    box-shadow: var(--shadow-sm);
+}
+
+.exam-card.selected {
+    border-color: var(--emerald);
+    border-left-color: var(--emerald);
+    background: var(--dash-tint);
+    box-shadow: 0 0 0 1px rgba(15, 122, 92, .12);
+}
+
+.exam-card-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.exam-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.exam-card-header h3 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* subject codes line */
+.exam-card p {
+    margin: 2px 0 4px;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.exam-details {
+    display: grid;
+    gap: 3px;
+}
+
+.exam-detail-row {
+    display: flex;
+    gap: 8px;
+    color: var(--dash-muted);
+    font-size: 12.5px;
+}
+
+/* status badge: dashboard.js adds today / upcoming / previous */
+.exam-status {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fbf3df;
+    color: #8a5a00;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    white-space: nowrap;
+}
+
+.exam-status.today {
+    background: var(--emerald);
+    color: #fff;
+}
+
+.exam-status.upcoming {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+}
+
+.exam-status.previous {
+    background: var(--line);
+    color: var(--ink-2);
+}
+
+/* Matrix → and Delete */
+.exam-card-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 8px;
+}
+
+.exam-card-actions button {
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.exam-card-actions .btn-primary {
+    border-color: var(--emerald);
+    background: var(--emerald);
+    color: #fff;
+}
+
+.exam-card-actions .btn-primary:hover {
+    border-color: var(--dash-hover);
+    background: var(--dash-hover);
+}
+
+.exam-card-actions .btn-danger {
+    border-color: #f0cdc8;
+    background: var(--paper);
+    color: var(--danger);
+}
+
+.exam-card-actions .btn-danger:hover {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
+
+/* ---- empty and loading states ---- */
+
+.empty-exams {
+    padding: 32px 16px;
+    border: 1px dashed #cdd6d1;
+    border-radius: 12px;
+    background: var(--bg);
+    text-align: center;
+}
+
+.empty-exams h3 {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--charcoal);
+}
+
+.empty-exams p {
+    color: var(--dash-muted);
+    font-size: 13px;
+}
+
+.empty-exams a {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    background: var(--emerald);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.empty-exams a:hover {
+    background: var(--dash-hover);
+}
+
+/* "Loading examinations…", "No examination selected." */
+#exam-list > p,
+#capacity-grid > p {
+    padding: 14px 0;
+    color: var(--dash-muted);
+    font-size: 13px;
+}
+
+
+/* ---- selected exam ---- */
+
+.selected-exam-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    background: var(--bg);
+}
+
+.selected-exam-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    font-size: 17px;
+}
+
+.selected-exam-info > div:last-child {
+    display: grid;
+    gap: 2px;
+}
+
+#selected-exam-name {
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+#selected-exam-details {
+    color: var(--dash-muted);
+    font-size: 12.5px;
+}
+
+
+/* ---- hall capacity cards ---- */
+
+.capacity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.capacity-card {
+    padding: 14px 16px;
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    background: var(--paper);
+}
+
+.capacity-card h3 {
+    margin: 0 0 10px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.capacity-card p {
+    color: var(--dash-muted);
+    font-size: 12.5px;
+}
+
+.capacity-progress-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.capacity-occupied {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.capacity-progress-track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e6ebe8;
+}
+
+.capacity-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--emerald);
+    transition: width .3s ease;
+}
+
+/* dashboard.js gives the % label a blue inline colour; match the theme */
+.capacity-progress > span:last-child {
+    color: var(--emerald) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+}
+
+
+/* ---- smaller screens ---- */
+
+@media (max-width: 900px) {
+    #stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    #page {
+        width: calc(100% - 24px);
+        margin: 18px auto 28px;
+    }
+
+    .welcome-text h1 {
+        font-size: 24px;
+    }
+
+    .header-actions {
+        width: 100%;
+    }
+
+    .header-actions button {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    #stats .stats-filter {
+        justify-content: flex-start;
+    }
+
+    .panel-card {
+        padding: 16px;
+    }
+
+    .exam-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .exam-card-actions {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 400px) {
+    #stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---- printing ---- */
+
+@media print {
+    .header-actions,
+    .exam-card-actions,
+    .exam-tabs,
+    #stats .stats-filter {
+        display: none;
+    }
+
+    .panel-card,
+    #stats .stat-card {
+        box-shadow: none;
+    }
+
+    .exam-scroll {
+        max-height: none;
+        overflow: visible;
+    }
+}

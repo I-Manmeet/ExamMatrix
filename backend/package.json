@@ -11,6 +11,9 @@
     "start": "node server.js",
     "test": "node --test"
   },
+  "nodemonConfig": {
+  "ignore": ["views/"]
+},
   "keywords": [],
   "author": "",
   "license": "ISC",

@@ -1,0 +1,22 @@
+/* =========================================================
+   ALL STYLES — imported once in main.jsx
+   Order of the layers = who wins: later layers beat earlier ones.
+   The Phase 2 CSS sits below Tailwind's utilities, so a class like
+   "p-6" or "md:grid-cols-2" always works, even on old elements.
+   Tailwind's reset (preflight) is left out on purpose so the
+   Phase 2 look doesn't change.
+
+   Converting a page that has its own CSS file? Add it below
+   in the components layer, not as an import in the .jsx.
+========================================================= */
+
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+
+@import "./theme.css" layer(base);
+@import "./headerFooter.css" layer(base);
+
+@import "./login.css" layer(components);
+
+@import "tailwindcss/utilities.css" layer(utilities);

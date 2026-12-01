@@ -1,0 +1,487 @@
+/* =========================================================
+   SEATING RESULT PAGE  (Member 2 — CSS & UI)
+   Builds on theme.css. No JS/logic touched. All class + ID
+   names kept identical so seating.js keeps working.
+   ========================================================= */
+
+/* =========================================================
+   CONTAINER
+   ========================================================= */
+
+.seatingContainer {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+}
+
+/* =========================================================
+   PAGE HEADER
+   ========================================================= */
+
+.pageHead {
+    margin-bottom: 28px;
+}
+
+.pageTitle {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--emerald);
+}
+
+.pageSub {
+    margin: 8px 0 0;
+    color: var(--ink-3);
+    font-size: 14px;
+}
+
+/* =========================================================
+   EXAM INFO & LEGEND
+   ========================================================= */
+
+.metaSection {
+    margin-bottom: 24px;
+}
+
+.examTitle {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.examSub {
+    margin: 5px 0 18px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+}
+
+.legendCard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+}
+
+.legendLabel {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+.legendSwatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.legendItem {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.legendDot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex: none;
+}
+
+/* Class-based dynamic color dots */
+/* .legendDot.cs { background-color: #0f7a5c; }
+.legendDot.ai { background-color: #2563eb; }
+.legendDot.ec { background-color: #d97706; }
+.legendDot.me { background-color: #7c3aed; } */
+
+/* =========================================================
+   METRICS
+   ========================================================= */
+
+.metricsGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.metricCard {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.metricCard:hover {
+    border-color: var(--emerald);
+    box-shadow: 0 6px 18px rgba(15,122,92,.08);
+    transform: translateY(-2px);
+}
+
+.metricValue {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--emerald);
+    line-height: 1;
+}
+
+.metricLabel {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+/* =========================================================
+   HALL GRID
+   ========================================================= */
+
+.hallsGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-bottom: 24px;
+}
+
+.hallCard {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    width: 100%;
+}
+
+.hallHeader {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.hallTitle {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.hallInfo {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+}
+
+.hallDirection {
+    text-align: center;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    color: #ffffff;
+    margin: 16px 0 18px;
+    background: linear-gradient(180deg, var(--charcoal), #2c3833);
+    padding: 9px;
+    border-radius: 10px;
+}
+
+.seatingGrid {
+    display: grid;
+    gap: 9px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.grid5x10 {
+    grid-template-columns: repeat(10, minmax(64px, 1fr));
+}
+
+.seat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 4px;
+    border-radius: 8px;
+    color: #ffffff;
+    text-align: center;
+    min-height: 58px;
+    transition: transform .12s ease, box-shadow .12s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.seat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(26,31,29,.18);
+}
+
+.seat strong {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.seat span {
+    font-size: 14px;
+    opacity: 0.88;
+}
+
+.seat strong,
+.seat span {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+
+.seat.empty {
+    background: #f3f4f6;
+    border: 1px dashed var(--line);
+    background-image: repeating-linear-gradient(
+        45deg,
+        #e5e7eb,
+        #e5e7eb 5px,
+        #f3f4f6 5px,
+        #f3f4f6 10px
+    );
+}
+
+.seat.empty:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+/* highlight state used by find-my-seat search (seating.js may toggle .highlight) */
+.seat.highlight {
+    outline: 3px solid var(--charcoal);
+    outline-offset: 2px;
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 6px 16px rgba(26,31,29,.28);
+}
+
+/* =========================================================
+   CONTROLS CARD
+   ========================================================= */
+
+.controlsCard {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 20px;
+}
+
+.actionButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.btnPrimary,
+.btnSecondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: var(--ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease,
+                box-shadow .18s ease, transform .12s ease;
+}
+
+.btnPrimary {
+    background-color: var(--emerald);
+    border: 1px solid var(--emerald);
+    color: #ffffff;
+}
+
+.btnPrimary:hover {
+    background-color: #0c6b50;
+    box-shadow: 0 5px 14px rgba(15,122,92,.22);
+    transform: translateY(-1px);
+}
+
+.btnPrimary:active { transform: translateY(0); box-shadow: none; }
+
+.btnSecondary {
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+}
+
+.btnSecondary:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: var(--emerald-tint);
+    transform: translateY(-1px);
+}
+
+.btnSecondary:active { transform: translateY(0); }
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible,
+#seatSearchInput:focus-visible {
+    outline: 2px solid var(--emerald);
+    outline-offset: 2px;
+}
+
+.searchBox {
+    width: 240px;
+    max-width: 100%;
+}
+
+#seatSearchInput {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: var(--ui);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--paper);
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+#seatSearchInput:hover { border-color: var(--ink-3); }
+
+#seatSearchInput:focus {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(15,122,92,.12);
+}
+
+#seatSearchInput::placeholder { color: var(--ink-3); }
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 720px) {
+    .metricsGrid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .controlsCard {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .actionButtons { justify-content: center; }
+    .searchBox { width: 100%; }
+}
+
+@media (max-width: 480px) {
+    .seatingContainer { padding: 28px 16px 48px; }
+    .pageTitle { font-size: 28px; }
+    #seatSearchInput { font-size: 16px; } /* stops iOS zoom */
+}
+
+/* =========================================================
+   PRINT STYLES
+   ========================================================= */
+
+@media print {
+    .seat,
+    .legendDot {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    #navbarContainer,
+    #footerContainer,
+    .controlsCard,
+    .pageSub {
+        display: none !important;
+    }
+
+    body { background: #ffffff; }
+
+    .seatingContainer {
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .metricCard,
+    .hallCard,
+    .legendCard { break-inside: avoid; }
+}
+
+.seat.booked {
+  background: #f1f4f3;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+.seat.booked strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  opacity: .6;
+  text-shadow: none;
+}
+.seat.booked span {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  opacity: .6;
+  text-shadow: none;
+}
+.seat.booked::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-width: 0 16px 16px 0;
+  border-style: solid;
+  border-color: transparent var(--emerald) transparent transparent;
+}
+.seat.booked:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+
+.hallUtil {
+  margin-left: auto; font-size: 11px; font-weight: 800;
+  color: var(--emerald); background: var(--emerald-tint);
+  border: 1px solid rgba(15,122,92,.22);
+  padding: 3px 11px; border-radius: 999px; white-space: nowrap;
+}
+.hallUtilBar { height: 6px; margin: 12px 0 2px; background: rgba(15,122,92,.12); border-radius: 999px; overflow: hidden; }
+.hallUtilBar span { display: block; height: 100%; background: var(--emerald); border-radius: 999px; transition: width .3s ease; }
