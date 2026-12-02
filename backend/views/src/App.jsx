@@ -13,6 +13,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/public/Login";
 import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
+import Seating from './components/Seating';
+import CreateExam from "./components/CreateExam";
 
 export default function App() {
   return (
@@ -26,7 +28,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ComingSoon name="Forgot password" owner="Manmeet" />} />
         <Route path="/reset-password" element={<ComingSoon name="Reset password" owner="Manmeet" />} />
       </Route>
-
+      <Route path="/test-create-exam" element={<CreateExam />} />
       {/* admin */}
       <Route
         path="/admin"
@@ -35,8 +37,8 @@ export default function App() {
         <Route index element={<ComingSoon name="Dashboard" owner="Jiya" />} />
         <Route path="upload" element={<ComingSoon name="Upload" owner="Jiya" />} />
         <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
-        <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
-        <Route path="exams/:examId/seating" element={<ComingSoon name="Seating" owner="Anupam" />} />
+        <Route path="exams/new" element={<CreateExam />} />
+        <Route path="exams/:examId/seating" element={<Seating />} />
         <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
         <Route path="exams/:examId/report" element={<ComingSoon name="Exam report" owner="Jiya" />} />
       </Route>
