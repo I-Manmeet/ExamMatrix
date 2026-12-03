@@ -10,7 +10,12 @@ import AdminLayout from "./layouts/AdminLayout";
 import InvigilatorLayout from "./layouts/InvigilatorLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
+import Home from "./pages/public/Home";
 import Login from "./pages/public/Login";
+import Register from "./pages/public/Register";
+import VerifyEmail from "./pages/public/VerifyEmail";
+import ForgotPassword from "./pages/public/ForgotPassword";
+import ResetPassword from "./pages/public/ResetPassword";
 import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
 
@@ -19,12 +24,12 @@ export default function App() {
     <Routes>
       {/* public — Manmeet */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<ComingSoon name="Home" owner="Manmeet" />} />
+        <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<ComingSoon name="Register" owner="Manmeet" />} />
-        <Route path="/verify-email" element={<ComingSoon name="Verify email" owner="Manmeet" />} />
-        <Route path="/forgot-password" element={<ComingSoon name="Forgot password" owner="Manmeet" />} />
-        <Route path="/reset-password" element={<ComingSoon name="Reset password" owner="Manmeet" />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
       {/* admin */}
