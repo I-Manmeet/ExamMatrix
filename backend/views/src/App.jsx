@@ -28,7 +28,10 @@ export default function App() {
         <Route path="/forgot-password" element={<ComingSoon name="Forgot password" owner="Manmeet" />} />
         <Route path="/reset-password" element={<ComingSoon name="Reset password" owner="Manmeet" />} />
       </Route>
-      <Route path="/test-create-exam" element={<CreateExam />} />
+      {/* <Route path="/test-create-exam" element={<CreateExam />} />
+      <Route path="/test-seating" element={<Seating />} /> */}
+
+      
       {/* admin */}
       <Route
         path="/admin"
@@ -37,7 +40,7 @@ export default function App() {
         <Route index element={<ComingSoon name="Dashboard" owner="Jiya" />} />
         <Route path="upload" element={<ComingSoon name="Upload" owner="Jiya" />} />
         <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
-        <Route path="exams/new" element={<CreateExam />} />
+        <Route path="exams/new" element={<CreateExam />} /> 
         <Route path="exams/:examId/seating" element={<Seating />} />
         <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
         <Route path="exams/:examId/report" element={<ComingSoon name="Exam report" owner="Jiya" />} />
