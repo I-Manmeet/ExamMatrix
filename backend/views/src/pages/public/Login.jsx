@@ -8,11 +8,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAuth, homeFor } from "../../context/AuthContext";
+import AuthCard, { CardFooter } from "../../components/AuthCard";
+import Field from "../../components/Field";
 import PasswordInput from "../../components/PasswordInput";
 import Message from "../../components/Message";
+import { inputClass, primaryButton, linkClass } from "../../utils/ui";
 
 const ROLES = {
   admin: {
+    tab: "University admin",
     badge: "UNIVERSITY ADMIN",
     hero: "Log in to manage examinations & seating grids",
     label: "Admin email",
@@ -20,6 +24,7 @@ const ROLES = {
     autocomplete: "email"
   },
   invigilator: {
+    tab: "Invigilator",
     badge: "INVIGILATOR",
     hero: "Log in to see your duties and mark attendance",
     label: "Invigilator ID",
@@ -120,91 +125,77 @@ export default function Login() {
   }
 
   return (
-    <main id="main">
-      <div id="loginCard" className="authCard">
+    <AuthCard title="Welcome back" subtitle={r.hero} badge={r.badge}>
+      {message && <Message id="message" type={message.ok ? "ok" : "error"}>{message.text}</Message>}
 
-        <div id="cardHero">
-          <div className="hero-top-row">
-            <div className="logoMark">EM</div>
-            <span className="authBadge font-mono" id="authBadge">{r.badge}</span>
-          </div>
-          <h2>Welcome back</h2>
-          <p id="heroText">{r.hero}</p>
-        </div>
-
-        <div id="cardBody">
-          {message && <Message id="message" type={message.ok ? "ok" : "error"}>{message.text}</Message>}
-
-          <div className="roleTabs" role="tablist" aria-label="Who is logging in">
-            {Object.keys(ROLES).map(function (key) {
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  className={"roleTab" + (role === key ? " active" : "")}
-                  aria-selected={role === key}
-                  onClick={function () { switchRole(key); }}
-                  onKeyDown={handleTabKey}
-                >
-                  {key === "admin" ? "University admin" : "Invigilator"}
-                </button>
-              );
-            })}
-          </div>
-
-          <form id="loginForm" noValidate onSubmit={handleSubmit}>
-            <div className="formField">
-              <label htmlFor="username">{r.label}</label>
-              <input
-                type="text"
-                id="username"
-                placeholder={r.placeholder}
-                autoComplete={r.autocomplete}
-                spellCheck="false"
-                maxLength={254}
-                required
-                value={identifier}
-                onChange={function (e) { setIdentifier(e.target.value); }}
-              />
-            </div>
-
-            <div className="formField">
-              <label htmlFor="password">Password</label>
-              <PasswordInput
-                key={role}
-                ref={passwordRef}
-                id="password"
-                placeholder="Enter password"
-                autoComplete="current-password"
-                maxLength={128}
-                required
-                value={password}
-                onChange={function (e) { setPassword(e.target.value); }}
-              />
-            </div>
-
-            <div className="forgotRow">
-              {role === "admin"
-                ? <Link to="/forgot-password">Forgot password?</Link>
-                : <span className="forgotNote">Forgot your password? Ask your exam admin.</span>}
-            </div>
-
-            <button type="submit" id="loginButton" className={"btnPrimary" + (busy ? " loading" : "")} disabled={busy}>
-              <span className="btnText">{busy ? "Verifying..." : "Log in"}</span>
-              <span className="btnSpinner" aria-hidden="true"></span>
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-line bg-cream p-1" role="tablist" aria-label="Who is logging in">
+        {Object.keys(ROLES).map(function (key) {
+          let active = role === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={
+                "cursor-pointer rounded-md px-2.5 py-2 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-brand " +
+                (active ? "bg-white text-brand shadow-sm" : "text-muted hover:text-ink")
+              }
+              onClick={function () { switchRole(key); }}
+              onKeyDown={handleTabKey}
+            >
+              {ROLES[key].tab}
             </button>
-          </form>
+          );
+        })}
+      </div>
 
-          <div id="loginRedirect">
-            {role === "admin" && (
-              <span>New university? <Link to="/register">Register</Link><span className="separator">·</span></span>
-            )}
-            <Link to="/#lookup" className="studentLink">🎓 Student Seat Finder</Link>
-          </div>
+      <form noValidate onSubmit={handleSubmit}>
+        <Field id="username" label={r.label}>
+          <input
+            type="text"
+            id="username"
+            className={inputClass}
+            placeholder={r.placeholder}
+            autoComplete={r.autocomplete}
+            spellCheck="false"
+            maxLength={254}
+            value={identifier}
+            onChange={function (e) { setIdentifier(e.target.value); }}
+          />
+        </Field>
+
+        <Field id="password" label="Password">
+          <PasswordInput
+            key={role}
+            ref={passwordRef}
+            id="password"
+            placeholder="Enter password"
+            autoComplete="current-password"
+            maxLength={128}
+            value={password}
+            onChange={function (e) { setPassword(e.target.value); }}
+          />
+        </Field>
+
+        <div className="-mt-2 mb-4 text-right text-[12.5px]">
+          {role === "admin"
+            ? <Link to="/forgot-password" className={linkClass}>Forgot password?</Link>
+            : <span className="font-medium text-muted">Forgot your password? Ask your exam admin.</span>}
         </div>
 
-      </div>
-    </main>
+        <button type="submit" className={primaryButton + (busy ? " cursor-wait" : "")} disabled={busy}>
+          {busy && <span className="size-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true"></span>}
+          {busy ? "Verifying..." : "Log in"}
+        </button>
+      </form>
+
+      <CardFooter>
+        {role === "admin" && (
+          <span>New university? <Link to="/register" className={linkClass}>Register</Link><span className="mx-2 text-line">·</span></span>
+        )}
+        <Link to="/#lookup" className={linkClass}>🎓 Student Seat Finder</Link>
+      </CardFooter>
+    </AuthCard>
   );
 }

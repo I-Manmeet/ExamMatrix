@@ -17,7 +17,7 @@ export default function ProtectedRoute({ role, children }) {
 
   if (serverDown) {
     return (
-      <main className="container py-16">
+      <main className="mx-auto max-w-6xl px-6 py-16">
         <Message type="error">Can't reach the server. Make sure the backend is running, then refresh.</Message>
       </main>
     );

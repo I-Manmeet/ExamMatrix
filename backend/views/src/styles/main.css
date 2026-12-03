@@ -1,22 +1,60 @@
 /* =========================================================
    ALL STYLES — imported once in main.jsx
-   Order of the layers = who wins: later layers beat earlier ones.
-   The Phase 2 CSS sits below Tailwind's utilities, so a class like
-   "p-6" or "md:grid-cols-2" always works, even on old elements.
-   Tailwind's reset (preflight) is left out on purpose so the
-   Phase 2 look doesn't change.
-
-   Converting a page that has its own CSS file? Add it below
-   in the components layer, not as an import in the .jsx.
+   Every page is styled with Tailwind classes. The ExamMatrix
+   colours and fonts are defined once below, so they work as
+   classes: bg-brand, text-ink, border-line, font-serif ...
+   The old frontend/css files are only a reference for how
+   a page looked; they aren't loaded.
 ========================================================= */
 
-@layer theme, base, components, utilities;
+/* scan src/ for class names ourselves, so a .gitignore higher up
+   in the repo can't hide our files from Tailwind */
+@import "tailwindcss" source(none);
+@source "../";
 
-@import "tailwindcss/theme.css" layer(theme);
+@theme {
+  /* brand */
+  --color-brand: #0f7a5c;
+  --color-brand-dark: #0c634a;
+  --color-brand-soft: #d9efe7;
+  --color-brand-tint: #eef8f4;
+  --color-gold: #b78a3c;
+  --color-gold-soft: #fdf6e8;
 
-@import "./theme.css" layer(base);
-@import "./headerFooter.css" layer(base);
+  /* text, lines, backgrounds */
+  --color-ink: #212b28;
+  --color-muted: #6a7973;
+  --color-line: #e2e6e3;
+  --color-cream: #f6f7f5;
+  --color-danger: #c0392b;
+  --color-danger-soft: #fdf2f2;
 
-@import "./login.css" layer(components);
+  /* subject colours for seat grids */
+  --color-subject-a: #0f7a5c;
+  --color-subject-b: #3d5a80;
+  --color-subject-c: #b78a3c;
 
-@import "tailwindcss/utilities.css" layer(utilities);
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: "SF Mono", Monaco, Consolas, monospace;
+
+  /* animate-rise: cards and messages slide up into place */
+  --animate-rise: rise 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* animate-pop: seats pop in one by one */
+  --animate-pop: pop 0.3s ease-out both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+}

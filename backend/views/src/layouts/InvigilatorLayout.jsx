@@ -1,8 +1,14 @@
 /* invigilator navbar + footer (port of inv-header.html + inv-shell.js) */
 
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import SiteHeader from "../components/SiteHeader";
 import Footer from "../components/Footer";
+import { navGhostButton } from "../utils/ui";
+
+const LINKS = [
+  { to: "/invigilator", label: "My Duties", end: true }
+];
 
 export default function InvigilatorLayout() {
   const { user, logout } = useAuth();
@@ -15,27 +21,16 @@ export default function InvigilatorLayout() {
 
   return (
     <>
-      <header className="site-header">
-        <div className="container header-inner">
-          <NavLink to="/invigilator" className="brand-logo">
-            <span className="logo-mark">EM</span>
-            <span className="logo-text">ExamMatrix</span>
-          </NavLink>
-
-          <nav className="main-nav">
-            <ul className="nav-list">
-              <li><NavLink to="/invigilator" end className="nav-link">My Duties</NavLink></li>
-            </ul>
-          </nav>
-
-          <div className="header-actions">
-            <span className="font-mono text-sm" style={{ color: "#b5c2bd" }}>
-              {user.name} · {user.invId}
-            </span>
-            <button className="btn btn-ghost" onClick={handleLogout}>Log out</button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        homeTo="/invigilator"
+        links={LINKS}
+        actions={
+          <>
+            <span className="font-mono text-sm text-[#b5c2bd]">{user.name} · {user.invId}</span>
+            <button type="button" className={navGhostButton + " cursor-pointer"} onClick={handleLogout}>Log out</button>
+          </>
+        }
+      />
 
       <Outlet />
 
