@@ -13,7 +13,10 @@ const app = express();
 // Middleware
 app.use(helmet());                         // security headers on every reply
 // only our own pages may call the API from a browser
-const allowedOrigins = ["http://localhost:5500", "http://127.0.0.1:5500"];
+const allowedOrigins = [
+  "http://localhost:5173", "http://127.0.0.1:5173",   // React (Vite)
+  "http://localhost:5500", "http://127.0.0.1:5500"    // old frontend, remove in Stage 4
+];
 try {
   allowedOrigins.push(new URL(process.env.FRONTEND_URL).origin);   // e.g. https://exammatrix.onrender.com
 } catch (e) {
