@@ -19,6 +19,8 @@ import ResetPassword from "./pages/public/ResetPassword";
 import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
 
+import Upload from "./pages/admin/Upload";
+
 export default function App() {
   return (
     <Routes>
@@ -38,7 +40,7 @@ export default function App() {
         element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}
       >
         <Route index element={<ComingSoon name="Dashboard" owner="Jiya" />} />
-        <Route path="upload" element={<ComingSoon name="Upload" owner="Jiya" />} />
+        <Route path="upload" element={<Upload />} />
         <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
         <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
         <Route path="exams/:examId/seating" element={<ComingSoon name="Seating" owner="Anupam" />} />
