@@ -22,6 +22,7 @@ import NotFound from "./pages/NotFound";
 import Upload from "./pages/admin/Upload";
 import Dashboard from "./pages/admin/Dashboard";
 import Timetable from "./pages/admin/Timetable";
+import Report from "./pages/admin/Report";
 
 export default function App() {
   return (
@@ -47,7 +48,7 @@ export default function App() {
         <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
         <Route path="exams/:examId/seating" element={<ComingSoon name="Seating" owner="Anupam" />} />
         <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
-        <Route path="exams/:examId/report" element={<ComingSoon name="Exam report" owner="Jiya" />} />
+        <Route path="exams/:examId/report" element={<Report />} />
       </Route>
 
       {/* invigilator — Anupam */}
