@@ -20,6 +20,9 @@ import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
 
 import Upload from "./pages/admin/Upload";
+import Dashboard from "./pages/admin/Dashboard";
+import Timetable from "./pages/admin/Timetable";
+import Report from "./pages/admin/Report";
 
 export default function App() {
   return (
@@ -39,13 +42,13 @@ export default function App() {
         path="/admin"
         element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}
       >
-        <Route index element={<ComingSoon name="Dashboard" owner="Jiya" />} />
+        <Route index element={<Dashboard />} />
         <Route path="upload" element={<Upload />} />
-        <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
+        <Route path="timetable" element={<Timetable />} />
         <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
         <Route path="exams/:examId/seating" element={<ComingSoon name="Seating" owner="Anupam" />} />
         <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
-        <Route path="exams/:examId/report" element={<ComingSoon name="Exam report" owner="Jiya" />} />
+        <Route path="exams/:examId/report" element={<Report />} />
       </Route>
 
       {/* invigilator — Anupam */}
