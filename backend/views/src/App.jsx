@@ -20,6 +20,7 @@ import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
 
 import Upload from "./pages/admin/Upload";
+import Dashboard from "./pages/admin/Dashboard";
 
 export default function App() {
   return (
@@ -39,7 +40,7 @@ export default function App() {
         path="/admin"
         element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}
       >
-        <Route index element={<ComingSoon name="Dashboard" owner="Jiya" />} />
+        <Route index element={<Dashboard />} />
         <Route path="upload" element={<Upload />} />
         <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
         <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
