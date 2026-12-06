@@ -21,6 +21,7 @@ import NotFound from "./pages/NotFound";
 
 import Upload from "./pages/admin/Upload";
 import Dashboard from "./pages/admin/Dashboard";
+import Timetable from "./pages/admin/Timetable";
 
 export default function App() {
   return (
@@ -42,7 +43,7 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="upload" element={<Upload />} />
-        <Route path="timetable" element={<ComingSoon name="Timetable" owner="Jiya" />} />
+        <Route path="timetable" element={<Timetable />} />
         <Route path="exams/new" element={<ComingSoon name="Create exam" owner="Anupam" />} />
         <Route path="exams/:examId/seating" element={<ComingSoon name="Seating" owner="Anupam" />} />
         <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
