@@ -59,10 +59,7 @@ export default function CreateExam() {
     return colorMapRef.current[code];
   }
 
-  // Page startup cleanup (matches localStorage.removeItem("em_exams"))
-  useEffect(() => {
-    localStorage.removeItem("em_exams");
-  }, []);
+
 
   /* -----------------------------------------------------------
      LOAD what's free for the picked date + slot
@@ -220,6 +217,12 @@ export default function CreateExam() {
     setClashInfo(null);
   }
 
+  function showClash(subj) {
+    if (subj.clashRolls) {
+      setClashInfo({ code: subj.code, sentence: subj.clashSentence, rolls: subj.clashRolls });
+    }
+  }
+
   /* -----------------------------------------------------------
      STATUS BAR + DEBOUNCED SERVER CHECK (POST /api/exams/check)
   ----------------------------------------------------------- */
@@ -268,9 +271,8 @@ export default function CreateExam() {
       const shortage = studentCount - totalSeats;
       setStatus({
         kind: "bad",
-        text: `${totalSeats} seats available · ${studentCount} students selected · ${shortage} more seat${
-          shortage === 1 ? "" : "s"
-        } required.`,
+        text: `${totalSeats} seats available · ${studentCount} students selected · ${shortage} more seat${shortage === 1 ? "" : "s"
+          } required.`,
         canGenerate: false,
       });
       return;
@@ -433,30 +435,25 @@ export default function CreateExam() {
                   title={subj.title || undefined}
                   aria-disabled={subj.locked ? "true" : undefined}
                   aria-label={subj.ariaLabel || undefined}
-                  onMouseEnter={() => {
-                    if (subj.clashRolls) {
-                      setClashInfo({
-                        code: subj.code,
-                        sentence: subj.clashSentence,
-                        rolls: subj.clashRolls,
-                      });
-                    }
-                  }}
+                  tabIndex={subj.locked ? 0 : undefined}
+                  onMouseEnter={() => showClash(subj)}
+                  onFocus={() => showClash(subj)}
+                  onClick={() => showClash(subj)}
                   onMouseLeave={() => setClashInfo(null)}
-                  className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${
-                    subj.locked
-                      ? "cursor-not-allowed bg-gray-100 opacity-65"
-                      : subj.checked
-                        ? "cursor-pointer bg-emerald-50/70"
-                        : "cursor-pointer hover:bg-gray-50"
-                  }`}
+                  onBlur={() => setClashInfo(null)}
+                  className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${subj.locked
+                    ? "cursor-not-allowed bg-cream opacity-65"
+                    : subj.checked
+                      ? "cursor-pointer bg-brand-soft"
+                      : "cursor-pointer 	hover:bg-brand-tint"
+                    }`}
                 >
                   <input
                     type="checkbox"
                     checked={subj.checked}
                     disabled={subj.locked}
                     onChange={() => handleSubjectToggle(subj.code, subj.locked)}
-                    className="h-4 w-4 accent-emerald-600 disabled:cursor-not-allowed"
+                    className="h-4 w-4 accent-brand disabled:cursor-not-allowed"
                   />
                   <span
                     className="h-3 w-3 shrink-0 rounded-full"
@@ -467,9 +464,8 @@ export default function CreateExam() {
                     <span className="text-muted">{subj.name}</span>
                   </span>
                   <span
-                    className={`ml-auto text-xs ${
-                      subj.locked ? "font-semibold text-red-700" : "text-muted"
-                    }`}
+                    className={`ml-auto text-xs ${subj.locked ? "font-semibold text-danger" : "text-muted"
+                      }`}
                   >
                     {subj.rightText}
                   </span>
@@ -480,195 +476,191 @@ export default function CreateExam() {
 
           {/* Clash info bar */}
           <div
-            className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
-              clashInfo
-                ? "border-amber-200 bg-amber-50 text-amber-900"
-                : "border-line bg-gray-50 text-muted"
-            }`}
+            className={`mt-3 rounded-lg border px-3 py-2 text-xs ${clashInfo
+              ? "border-gold bg-gold-soft text-ink"
+          : "border-line bg-cream text-muted"
+              }`}
           >
-            {clashInfo ? (
-              <>
-                <span>
-                  <b>{clashInfo.code}</b>{" "}
-                  {clashInfo.sentence.replace(`${clashInfo.code} `, "")}{" "}
+          {clashInfo ? (
+            <>
+              <span>
+                <b>{clashInfo.code}</b>{" "}
+                {clashInfo.sentence.replace(`${clashInfo.code} `, "")}{" "}
+              </span>
+              <span className="font-mono">
+                {clashInfo.rolls.slice(0, 3).join(", ")}
+              </span>
+              {clashInfo.rolls.length > 3 && (
+                <span className="ml-1 font-semibold">
+                  +{clashInfo.rolls.length - 3} more
                 </span>
-                <span className="font-mono">
-                  {clashInfo.rolls.slice(0, 3).join(", ")}
-                </span>
-                {clashInfo.rolls.length > 3 && (
-                  <span className="ml-1 font-semibold">
-                    +{clashInfo.rolls.length - 3} more
-                  </span>
-                )}
-              </>
-            ) : (
-              <span>Hover a locked subject to see which students clash.</span>
-            )}
-          </div>
-        </div>
-
-        {/* 3 · Halls */}
-        <div className="rounded-xl border border-line bg-white p-5">
-          <div className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
-            3 · Halls
-          </div>
-
-          <div className="max-h-[324px] overflow-y-auto rounded-lg border border-line">
-            {!examOptions ? (
-              <p className="p-4 text-sm text-muted">Loading halls…</p>
-            ) : !examOptions.halls.length ? (
-              <p className="p-5 text-center text-sm text-muted">
-                No halls yet. Add halls first.
-              </p>
-            ) : (
-              examOptions.halls.map((hall) => {
-                const isFull = hall.free <= 0;
-                const checked = !isFull && pickedHalls.includes(hall.hallNo);
-
-                let rightText;
-                if (hall.booked === 0) {
-                  rightText = `${hall.seats} seats`;
-                } else if (isFull) {
-                  rightText = `🔒 full · ${hall.booked}/${hall.seats} booked`;
-                } else {
-                  rightText = `${hall.booked}/${hall.seats} booked · ${hall.free} free`;
-                }
-
-                return (
-                  <label
-                    key={hall.hallNo}
-                    className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${
-                      isFull
-                        ? "cursor-not-allowed bg-gray-100 opacity-65"
-                        : checked
-                          ? "cursor-pointer bg-emerald-50/70"
-                          : "cursor-pointer hover:bg-gray-50"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={isFull}
-                      onChange={() => handleHallToggle(hall.hallNo, isFull)}
-                      className="h-4 w-4 accent-emerald-600 disabled:cursor-not-allowed"
-                    />
-                    <span className="text-sm">
-                      <span className="font-semibold text-ink">
-                        {hall.hallNo}
-                      </span>{" "}
-                      <span className="text-muted">
-                        {hall.rows}×{hall.cols}
-                      </span>
-                    </span>
-                    <span
-                      className={`ml-auto text-xs ${
-                        isFull ? "font-semibold text-red-700" : "text-muted"
-                      }`}
-                    >
-                      {rightText}
-                    </span>
-                  </label>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* STEP 4: matched students */}
-      <div className="mb-5 rounded-xl border border-line bg-white p-5">
-        <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted">
-          <span>4 · Matched students</span>
-          <span>
-            {pickedCourses.length ? `${matchedStudents.length} students` : ""}
-          </span>
-        </div>
-
-        <div className="max-h-[320px] overflow-auto rounded-lg border border-line">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="sticky top-0 bg-gray-100">
-              <tr className="text-[11px] uppercase tracking-wide text-muted">
-                <th className="px-4 py-3">Roll</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Subject</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matchedStudents.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan="3"
-                    className="px-4 py-8 text-center text-sm text-muted"
-                  >
-                    Tick one or more subjects to load students.
-                  </td>
-                </tr>
-              ) : (
-                matchedStudents.map((s) => (
-                  <tr
-                    key={s.roll}
-                    className="border-t border-line hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 font-mono text-xs font-medium">
-                      {s.roll}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-ink">
-                      {s.name}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted">
-                      {s.examCode}
-                    </td>
-                  </tr>
-                ))
               )}
-            </tbody>
-          </table>
+            </>
+          ) : (
+            <span>Hover, tap or tab to a locked subject to see which students clash.</span>
+          )}
         </div>
       </div>
 
-      {/* status bar */}
-      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              status.kind === "bad"
-                ? "bg-red-500"
-                : status.kind === "good"
-                  ? "bg-emerald-500"
-                  : "bg-gray-400"
-            }`}
-          />
-          <span
-            className={
-              status.kind === "bad"
-                ? "text-red-600"
-                : status.kind === "good"
-                  ? "text-emerald-700"
-                  : "text-muted"
-            }
-          >
-            {status.text}
-          </span>
+      {/* 3 · Halls */}
+      <div className="rounded-xl border border-line bg-white p-5">
+        <div className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
+          3 · Halls
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={clearAllPicks}
-            className="rounded-lg border border-line bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:bg-gray-50"
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            onClick={generateAndSave}
-            disabled={!status.canGenerate || saving}
-            className="rounded-lg bg-brand px-5 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? "Generating…" : "Generate seating & save →"}
-          </button>
+        <div className="max-h-[324px] overflow-y-auto rounded-lg border border-line">
+          {!examOptions ? (
+            <p className="p-4 text-sm text-muted">Loading halls…</p>
+          ) : !examOptions.halls.length ? (
+            <p className="p-5 text-center text-sm text-muted">
+              No halls yet. Add halls first.
+            </p>
+          ) : (
+            examOptions.halls.map((hall) => {
+              const isFull = hall.free <= 0;
+              const checked = !isFull && pickedHalls.includes(hall.hallNo);
+
+              let rightText;
+              if (hall.booked === 0) {
+                rightText = `${hall.seats} seats`;
+              } else if (isFull) {
+                rightText = `🔒 full · ${hall.booked}/${hall.seats} booked`;
+              } else {
+                rightText = `${hall.booked}/${hall.seats} booked · ${hall.free} free`;
+              }
+
+              return (
+                <label
+                  key={hall.hallNo}
+                  className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${isFull
+                    ? "cursor-not-allowed bg-cream opacity-65"
+                    : checked
+                      ? "cursor-pointer bg-brand-soft"
+                      : "cursor-pointer 	hover:bg-brand-tint"
+                    }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={isFull}
+                    onChange={() => handleHallToggle(hall.hallNo, isFull)}
+                    className="h-4 w-4 accent-brand disabled:cursor-not-allowed"
+                  />
+                  <span className="text-sm">
+                    <span className="font-semibold text-ink">
+                      {hall.hallNo}
+                    </span>{" "}
+                    <span className="text-muted">
+                      {hall.rows}×{hall.cols}
+                    </span>
+                  </span>
+                  <span
+                    className={`ml-auto text-xs ${isFull ? "font-semibold text-danger" : "text-muted"
+                      }`}
+                  >
+                    {rightText}
+                  </span>
+                </label>
+              );
+            })
+          )}
         </div>
       </div>
-    </main>
+    </div>
+
+      {/* STEP 4: matched students */ }
+  <div className="mb-5 rounded-xl border border-line bg-white p-5">
+    <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted">
+      <span>4 · Matched students</span>
+      <span>
+        {pickedCourses.length ? `${matchedStudents.length} students` : ""}
+      </span>
+    </div>
+
+    <div className="max-h-[320px] overflow-auto rounded-lg border border-line">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead className="sticky top-0 bg-cream">
+          <tr className="text-[11px] uppercase tracking-wide text-muted">
+            <th className="px-4 py-3">Roll</th>
+            <th className="px-4 py-3">Name</th>
+            <th className="px-4 py-3">Subject</th>
+          </tr>
+        </thead>
+        <tbody>
+          {matchedStudents.length === 0 ? (
+            <tr>
+              <td
+                colSpan="3"
+                className="px-4 py-8 text-center text-sm text-muted"
+              >
+                Tick one or more subjects to load students.
+              </td>
+            </tr>
+          ) : (
+            matchedStudents.map((s) => (
+              <tr
+                key={s.roll}
+                className="border-t border-line 	hover:bg-brand-tint"
+              >
+                <td className="px-4 py-3 font-mono text-xs font-medium">
+                  {s.roll}
+                </td>
+                <td className="px-4 py-3 font-semibold text-ink">
+                  {s.name}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted">
+                  {s.examCode}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {/* status bar */ }
+  <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex items-center gap-2 text-sm font-semibold">
+      <span
+        className={`h-2.5 w-2.5 rounded-full ${status.kind === "bad"
+          ? "bg-danger"
+          : status.kind === "good"
+            ? "	bg-brand"
+            : "bg-muted"
+          }`}
+      />
+      <span
+        className={
+          status.kind === "bad"
+            ? "	text-danger"
+            : status.kind === "good"
+              ? "	text-brand"
+              : "text-muted"
+        }
+      >
+        {status.text}
+      </span>
+    </div>
+
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        onClick={clearAllPicks}
+        className="rounded-lg border border-line bg-white px-4 py-2 text-xs font-semibold text-ink transition 	hover:bg-brand-tint"
+      >
+        Clear all
+      </button>
+      <button
+        type="button"
+        onClick={generateAndSave}
+        disabled={!status.canGenerate || saving}
+        className="rounded-lg bg-brand px-5 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {saving ? "Generating…" : "Generate seating & save →"}
+      </button>
+    </div>
+  </div>
+    </main >
   );
 }
