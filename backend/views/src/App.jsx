@@ -18,13 +18,14 @@ import ForgotPassword from "./pages/public/ForgotPassword";
 import ResetPassword from "./pages/public/ResetPassword";
 import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
-
+import Assign from "./pages/admin/Assign";
 import Upload from "./pages/admin/Upload";
 import Dashboard from "./pages/admin/Dashboard";
 import Timetable from "./pages/admin/Timetable";
 import Report from "./pages/admin/Report";
 import Seating from "./pages/admin/Seating";
 import CreateExams from "./pages/admin/CreateExams";
+
 export default function App() {
   return (
     <Routes>
@@ -49,7 +50,7 @@ export default function App() {
         <Route path="timetable" element={<Timetable />} />
         <Route path="/create-exams" element={<CreateExams />} />
         <Route path="exams/:examId/seating" element={<Seating />} />
-        <Route path="exams/:examId/assign" element={<ComingSoon name="Assign invigilators" owner="Manmeet" />} />
+        <Route path="exams/:examId/assign" element={<Assign />} />
         <Route path="exams/:examId/report" element={<Report />} />
       </Route>
 
