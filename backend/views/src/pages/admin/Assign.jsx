@@ -20,6 +20,7 @@ import { api } from "../../api/client";
 import Spinner from "../../components/Spinner";
 import Message from "../../components/Message";
 import { linkClass } from "../../utils/ui";
+import { examPhase, PHASE_BADGE } from "../../utils/examTime";
 
 function dutiesPath(examId) {
   return "/exams/" + encodeURIComponent(examId) + "/duties";
@@ -267,6 +268,10 @@ export default function Assign() {
   let hasSeats = Boolean(board && board.positions.length);
   let hasPeople = Boolean(board && board.invigilators.length);
 
+  // once the exam has started the server refuses changes, so the page locks too
+  let phase = board ? (board.phase || examPhase(board.exam)) : "upcoming";
+  let locked = phase !== "upcoming";
+
   return (
     <main className="mx-auto max-w-6xl px-6 pb-20 pt-10">
 
@@ -296,7 +301,7 @@ export default function Assign() {
           <button
             type="button"
             className={button + " border border-danger/30 bg-danger-soft text-danger hover:bg-danger/10"}
-            disabled={busy || !filled}
+            disabled={busy || locked || !filled}
             onClick={handleClear}
           >
             Clear
@@ -304,7 +309,7 @@ export default function Assign() {
           <button
             type="button"
             className={button + " bg-brand text-white shadow-sm hover:bg-brand-dark"}
-            disabled={busy || !hasSeats || !hasPeople}
+            disabled={busy || locked || !hasSeats || !hasPeople}
             onClick={handleAuto}
           >
             {busy ? <span className="size-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> : "⚡"}
@@ -328,6 +333,13 @@ export default function Assign() {
           <h3 className="font-serif text-lg font-semibold">Halls &amp; Positions</h3>
           <p className="mb-4 text-[13px] text-muted">People who break a rule are greyed out with the reason.</p>
 
+          {locked && (
+            <div className="mb-4 rounded-lg border border-line bg-cream px-4 py-3 text-sm">
+              <span className={"mr-2 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase " + PHASE_BADGE[phase].className}>{PHASE_BADGE[phase].text}</span>
+              {board.lockedReason || (phase === "live" ? "This exam has started, so its invigilators can't be changed." : "This exam is over, so its invigilators can't be changed.")}
+            </div>
+          )}
+
           {message && <Message type={message.ok ? "ok" : "error"}>{message.text}</Message>}
 
           {loading && <Spinner text="Fetching halls and invigilators..." />}
@@ -347,7 +359,7 @@ export default function Assign() {
             </div>
           )}
 
-          {!loading && board && hasSeats && <HallList board={board} busy={busy} onChange={handleChange} />}
+          {!loading && board && hasSeats && <HallList board={board} busy={busy || locked} onChange={handleChange} />}
         </div>
 
         {/* rules + explanation */}
