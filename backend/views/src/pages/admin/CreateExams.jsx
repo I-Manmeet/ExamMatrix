@@ -1,626 +1,674 @@
-
-/* =========================================================
-   CREATE EXAM PAGE — Tailwind CSS
-   Exam details, subject/hall selection, student preview
-   and seating generation.
-========================================================= */
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 
+const COURSE_PALETTE = [
+  "#0f7a5c",
+  "#2b6cb0",
+  "#b7791f",
+  "#c026d3",
+  "#0891b2",
+  "#65a30d",
+  "#c0392b",
+  "#7c3aed",
+  "#0e7490",
+  "#a16207",
+  "#be123c",
+  "#4338ca",
+];
+
+/* today's date in India as YYYY-MM-DD (same rule as the server) */
+function todayInIndia() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/* "CS301|MA201": the same key the server uses (codes in A-Z order) */
+function pairKey(a, b) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
 export default function CreateExam() {
+  const navigate = useNavigate();
 
   const [examName, setExamName] = useState("Mid-Semester Exam");
-  const [examDate, setExamDate] = useState("");
-  const [examSlot, setExamSlot] = useState("09:00–11:00");
+  const [examDate, setExamDate] = useState(() => todayInIndia());
+  const [examSlot, setExamSlot] = useState("09:00-11:00");
 
-  const [selectedSubjects, setSelectedSubjects] = useState([]);
-  const [selectedHalls, setSelectedHalls] = useState([]);
-  const [matchedStudents, setMatchedStudents] = useState([]);
+  const [examOptions, setExamOptions] = useState(null);
+  const [pickedCourses, setPickedCourses] = useState([]);
+  const [pickedHalls, setPickedHalls] = useState([]);
 
-  const [subjects, setSubjects] = useState([]);
-  const [halls, setHalls] = useState([]);
-
-  const [loading, setLoading] = useState(true);
+  const [loadInfo, setLoadInfo] = useState("Loading data…");
+  const [clashInfo, setClashInfo] = useState(null); // { sentence, rolls } | null
+  const [status, setStatus] = useState({
+    kind: "neutral",
+    text: "Pick subjects and halls to begin.",
+    canGenerate: false,
+  });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
+  const optionsRequestRef = useRef(0);
+  const checkRequestRef = useRef(0);
+  const colorMapRef = useRef({});
 
-  // LOAD SUBJECTS AND HALLS
-  useEffect(() => {
-
-    let active = true;
-
-    async function loadData() {
-
-      try {
-
-        setLoading(true);
-        setError("");
-
-        const [subjectData, hallData] = await Promise.all([
-          api("GET", "/exams"),
-          api("GET", "/halls")
-        ]);
-
-        if (!active) return;
-
-        setSubjects(
-          Array.isArray(subjectData)
-            ? subjectData
-            : subjectData?.subjects || []
-        );
-
-        setHalls(
-          Array.isArray(hallData)
-            ? hallData
-            : hallData?.halls || []
-        );
-
-      } catch (err) {
-
-        if (active) {
-          setError(err.message || "Failed to load subjects and halls.");
-        }
-
-      } finally {
-
-        if (active) setLoading(false);
-
-      }
-
+  function colorFor(code) {
+    if (!(code in colorMapRef.current)) {
+      const idx = Object.keys(colorMapRef.current).length % COURSE_PALETTE.length;
+      colorMapRef.current[code] = COURSE_PALETTE[idx];
     }
+    return colorMapRef.current[code];
+  }
 
-    loadData();
-
-    return () => {
-      active = false;
-    };
-
+  // Page startup cleanup (matches localStorage.removeItem("em_exams"))
+  useEffect(() => {
+    localStorage.removeItem("em_exams");
   }, []);
 
+  /* -----------------------------------------------------------
+     LOAD what's free for the picked date + slot
+  ----------------------------------------------------------- */
+  const loadOptions = useCallback(async () => {
+    if (!examDate) {
+      setLoadInfo("Pick a date to see subjects and halls.");
+      return;
+    }
 
-  // SELECT / DESELECT SUBJECTS
-  function toggleSubject(subject) {
-
-    setSelectedSubjects(prev => {
-
-      const exists = prev.some(item => item._id === subject._id);
-
-      return exists
-        ? prev.filter(item => item._id !== subject._id)
-        : [...prev, subject];
-
-    });
-
-  }
-
-
-  // SELECT / DESELECT HALLS
-  function toggleHall(hall) {
-
-    setSelectedHalls(prev => {
-
-      const exists = prev.some(item => item._id === hall._id);
-
-      return exists
-        ? prev.filter(item => item._id !== hall._id)
-        : [...prev, hall];
-
-    });
-
-  }
-
-
-  // PREVIEW MATCHED STUDENTS
-  async function loadMatchedStudents() {
+    const thisRequest = ++optionsRequestRef.current;
+    setLoadInfo("Loading data…");
 
     try {
+      const res = await api(
+        "GET",
+        `/exams/options?date=${encodeURIComponent(examDate)}&slot=${encodeURIComponent(examSlot)}`
+      );
+      if (thisRequest !== optionsRequestRef.current) return;
 
-      setError("");
-
-      const result = await api("POST", "/exams/preview", {
-        subjects: selectedSubjects.map(s => s._id),
-        halls: selectedHalls.map(h => h._id)
-      });
-
-      setMatchedStudents(
-        Array.isArray(result)
-          ? result
-          : result?.students || []
+      const data = res?.data || res;
+      setExamOptions(data);
+      setLoadInfo(
+        `✓ ${data.subjects.length} subjects · ${data.halls.length} halls · ${data.students.length} students loaded`
       );
 
+      // Untick subjects that became fixed-locked & halls that became full
+      setPickedCourses((prev) =>
+        prev.filter((code) => {
+          const subj = data.subjects.find((s) => s.code === code);
+          return subj && !subj.scheduledIn && subj.busyNow.length === 0;
+        })
+      );
+      setPickedHalls((prev) =>
+        prev.filter((hallNo) => {
+          const hall = data.halls.find((h) => h.hallNo === hallNo);
+          return hall && hall.free > 0;
+        })
+      );
     } catch (err) {
-
-      setError(err.message || "Unable to preview students.");
-
+      if (thisRequest !== optionsRequestRef.current) return;
+      setLoadInfo(`⚠ ${err.message}`);
     }
+  }, [examDate, examSlot]);
 
-  }
-
-
-  // REFRESH STUDENT PREVIEW
   useEffect(() => {
+    loadOptions();
+  }, [loadOptions]);
 
-    if (selectedSubjects.length > 0 && selectedHalls.length > 0) {
-      loadMatchedStudents();
-    } else {
-      setMatchedStudents([]);
+  /* -----------------------------------------------------------
+     LOCKS (Fixed locks + Clash locks)
+  ----------------------------------------------------------- */
+  const subjectRows = (examOptions?.subjects || []).map((subj) => {
+    const isPicked = pickedCourses.includes(subj.code);
+
+    // Fixed locks (don't depend on what's ticked)
+    if (subj.scheduledIn) {
+      return {
+        ...subj,
+        checked: false,
+        locked: true,
+        title: `Already in ${subj.scheduledIn.examName} (${subj.scheduledIn.examId})`,
+        ariaLabel: `${subj.code} is already in ${subj.scheduledIn.examName} and cannot be conducted again.`,
+        rightText: "✓ already conducted",
+        clashRolls: null,
+        clashSentence: "",
+      };
     }
 
-  }, [selectedSubjects, selectedHalls]);
-
-
-  // CLEAR ALL
-  function clearAllPicks() {
-
-    setSelectedSubjects([]);
-    setSelectedHalls([]);
-    setMatchedStudents([]);
-    setMessage("");
-    setError("");
-
-  }
-
-
-  // CREATE EXAM
-  async function handleCreateExam() {
-
-    if (!examName.trim() || !examDate) {
-      setError("Please enter exam name and date.");
-      return;
+    if (subj.busyNow.length > 0) {
+      const rolls = subj.busyNow;
+      return {
+        ...subj,
+        checked: false,
+        locked: true,
+        title: "",
+        ariaLabel: `${subj.code} is locked — ${rolls.length} of its students already have an exam at this time.`,
+        rightText: `🔒 ${rolls.length} busy now`,
+        clashRolls: rolls,
+        clashSentence: `${subj.code} has ${rolls.length} students who already have an exam at this time, so it is locked.`,
+      };
     }
 
-    if (selectedSubjects.length === 0) {
-      setError("Please select at least one subject.");
-      return;
-    }
-
-    if (selectedHalls.length === 0) {
-      setError("Please select at least one hall.");
-      return;
-    }
-
-    try {
-
-      setSaving(true);
-      setError("");
-      setMessage("");
-
-      const result = await api("POST", "/exams", {
-
-        examName,
-        examDate,
-        examSlot,
-
-        subjects: selectedSubjects.map(s => s._id),
-        halls: selectedHalls.map(h => h._id)
-
+    // Clash locks: shares students with any ticked subject
+    const shared = [];
+    if (!isPicked && examOptions?.shared) {
+      pickedCourses.forEach((picked) => {
+        (examOptions.shared[pairKey(subj.code, picked)] || []).forEach((roll) => {
+          if (!shared.includes(roll)) shared.push(roll);
+        });
       });
-
-      console.log("Exam created:", result);
-
-      setMessage("Exam created successfully!");
-
-    } catch (err) {
-
-      setError(err.message || "Failed to create exam.");
-
-    } finally {
-
-      setSaving(false);
-
     }
 
+    if (shared.length > 0) {
+      return {
+        ...subj,
+        checked: false,
+        locked: true,
+        title: "",
+        ariaLabel: `${subj.code} locked — shares ${shared.length} students with a picked subject, so it cannot be scheduled in the same slot.`,
+        rightText: `🔒 locked · ${shared.length} shared`,
+        clashRolls: shared,
+        clashSentence: `${subj.code} shares ${shared.length} students with your picked subjects, so it is locked.`,
+      };
+    }
+
+    return {
+      ...subj,
+      checked: isPicked,
+      locked: false,
+      title: "",
+      ariaLabel: "",
+      rightText: `${subj.students} students`,
+      clashRolls: null,
+      clashSentence: "",
+    };
+  });
+
+  /* -----------------------------------------------------------
+     MATCHED STUDENTS (one row each, like the server seats them)
+  ----------------------------------------------------------- */
+  const matchedStudents = [];
+  if (examOptions && pickedCourses.length > 0) {
+    examOptions.students.forEach((student) => {
+      for (let c = 0; c < pickedCourses.length; c++) {
+        if (student.subjects.includes(pickedCourses[c])) {
+          matchedStudents.push({
+            roll: student.roll,
+            name: student.name,
+            examCode: pickedCourses[c],
+          });
+          break; // one exam per student in the table
+        }
+      }
+    });
   }
 
+  function handleSubjectToggle(code, locked) {
+    if (locked) return;
+    setPickedCourses((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
+    );
+  }
 
-  const inputClass =
-    "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-brand";
+  function handleHallToggle(hallNo, isFull) {
+    if (isFull) return;
+    setPickedHalls((prev) =>
+      prev.includes(hallNo) ? prev.filter((h) => h !== hallNo) : [...prev, hallNo]
+    );
+  }
 
-  const labelClass =
-    "mb-1.5 block text-xs font-semibold text-muted";
+  function clearAllPicks() {
+    setPickedCourses([]);
+    setPickedHalls([]);
+    setClashInfo(null);
+  }
 
-  const panelClass =
-    "rounded-xl border border-line bg-white p-5";
+  /* -----------------------------------------------------------
+     STATUS BAR + DEBOUNCED SERVER CHECK (POST /api/exams/check)
+  ----------------------------------------------------------- */
+  useEffect(() => {
+    const thisCheck = ++checkRequestRef.current;
 
+    if (!examOptions) {
+      setStatus({ kind: "neutral", text: "Loading data…", canGenerate: false });
+      return;
+    }
+
+    const studentCount = matchedStudents.length;
+
+    if (pickedCourses.length === 0 && pickedHalls.length === 0) {
+      setStatus({
+        kind: "neutral",
+        text: "Pick subjects and halls to begin.",
+        canGenerate: false,
+      });
+      return;
+    }
+
+    if (pickedCourses.length === 0) {
+      setStatus({
+        kind: "neutral",
+        text: "Pick at least one subject.",
+        canGenerate: false,
+      });
+      return;
+    }
+
+    if (pickedHalls.length === 0) {
+      setStatus({
+        kind: "neutral",
+        text: `${studentCount} students selected · Pick at least one hall.`,
+        canGenerate: false,
+      });
+      return;
+    }
+
+    const totalSeats = examOptions.halls
+      .filter((h) => pickedHalls.includes(h.hallNo))
+      .reduce((sum, h) => sum + h.free, 0);
+
+    if (totalSeats < studentCount) {
+      const shortage = studentCount - totalSeats;
+      setStatus({
+        kind: "bad",
+        text: `${totalSeats} seats available · ${studentCount} students selected · ${shortage} more seat${
+          shortage === 1 ? "" : "s"
+        } required.`,
+        canGenerate: false,
+      });
+      return;
+    }
+
+    setStatus({
+      kind: "neutral",
+      text: `${totalSeats} seats available · ${studentCount} students selected · Checking…`,
+      canGenerate: false,
+    });
+
+    const timer = setTimeout(() => {
+      api("POST", "/exams/check", {
+        examName,
+        date: examDate,
+        slot: examSlot,
+        subjects: pickedCourses,
+        halls: pickedHalls,
+      })
+        .then((res) => {
+          if (thisCheck !== checkRequestRef.current) return;
+          const data = res?.data || res;
+          setStatus({
+            kind: "good",
+            text: `${data.freeSeats} seats available · ${data.students} students selected · ${data.halls.length} hall(s) needed · Ready to generate.`,
+            canGenerate: true,
+          });
+        })
+        .catch((err) => {
+          if (thisCheck !== checkRequestRef.current) return;
+          setStatus({ kind: "bad", text: err.message, canGenerate: false });
+        });
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [examOptions, pickedCourses, pickedHalls, examName, examDate, examSlot, matchedStudents.length]);
+
+  /* -----------------------------------------------------------
+     GENERATE + SAVE (POST /api/exams)
+  ----------------------------------------------------------- */
+  async function generateAndSave() {
+    if (saving || !status.canGenerate) return;
+
+    setSaving(true);
+    try {
+      const res = await api("POST", "/exams", {
+        examName,
+        date: examDate,
+        slot: examSlot,
+        subjects: pickedCourses,
+        halls: pickedHalls,
+      });
+      const exam = res?.data || res;
+      navigate(`/admin/exams/${encodeURIComponent(exam.examId)}/seating`);
+    } catch (err) {
+      setSaving(false);
+      setStatus({ kind: "bad", text: err.message, canGenerate: false });
+      if (err.status === 409 || err.status === 422) {
+        loadOptions();
+      }
+    }
+  }
+
+  const today = todayInIndia();
 
   return (
-
     <main className="mx-auto max-w-6xl px-4 py-8">
-
-      {/* PAGE HEADER */}
-
+      {/* Page Head */}
       <div className="mb-6">
-
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-          Examination Management
-        </p>
-
         <h1 className="font-serif text-[28px] font-semibold">
-          Create Exam Session
+          Create exam session
         </h1>
-
-        <p className="text-sm text-muted">
-          {loading
-            ? "Loading data..."
-            : `${subjects.length} subjects and ${halls.length} halls available`
-          }
-        </p>
-
+        <p className="text-sm text-muted">{loadInfo}</p>
       </div>
 
-
-      {/* ERROR AND SUCCESS */}
-
-      {error && (
-        <div className="mb-4 rounded-lg border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+      {/* STEP 1: exam details */}
+      <div className="mb-5 rounded-xl border border-line bg-white p-5">
+        <div className="mb-4 text-xs font-bold uppercase tracking-wide text-muted">
+          1 · Exam details
         </div>
-      )}
-
-      {message && (
-        <div className="mb-4 rounded-lg border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {message}
-        </div>
-      )}
-
-
-      {/* STEP 1: EXAM DETAILS */}
-
-      <section className={`${panelClass} mb-5`}>
-
-        <p className="mb-4 text-xs font-bold uppercase tracking-wide text-muted">
-          1 · Exam Details
-        </p>
-
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-
           <div className="md:col-span-2">
-
-            <label className={labelClass} htmlFor="examName">
-              Exam Name
+            <label
+              htmlFor="examName"
+              className="mb-1.5 block text-xs font-semibold text-muted"
+            >
+              Exam name
             </label>
-
             <input
-              id="examName"
               type="text"
-              maxLength={100}
+              id="examName"
               value={examName}
-              onChange={e => setExamName(e.target.value)}
-              className={inputClass}
+              maxLength={100}
+              onChange={(e) => setExamName(e.target.value)}
+              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-brand"
             />
-
           </div>
 
           <div>
-
-            <label className={labelClass} htmlFor="examDate">
-              Exam Date
+            <label
+              htmlFor="examDate"
+              className="mb-1.5 block text-xs font-semibold text-muted"
+            >
+              Date
             </label>
-
             <input
-              id="examDate"
               type="date"
+              id="examDate"
               value={examDate}
-              onChange={e => setExamDate(e.target.value)}
-              className={inputClass}
+              min={today}
+              onChange={(e) => {
+                const val = e.target.value;
+                setExamDate(!val || val < today ? today : val);
+              }}
+              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-brand"
             />
-
           </div>
 
           <div>
-
-            <label className={labelClass} htmlFor="examSlot">
-              Time Slot
+            <label
+              htmlFor="examSlot"
+              className="mb-1.5 block text-xs font-semibold text-muted"
+            >
+              Slot
             </label>
-
             <select
               id="examSlot"
               value={examSlot}
-              onChange={e => setExamSlot(e.target.value)}
-              className={inputClass}
+              onChange={(e) => setExamSlot(e.target.value)}
+              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-brand"
             >
-              <option>09:00–11:00</option>
-              <option>11:30–13:30</option>
-              <option>14:00–16:00</option>
-              <option>16:30–18:30</option>
+              <option value="09:00-11:00">09:00–11:00</option>
+              <option value="11:30-13:30">11:30–13:30</option>
+              <option value="14:00-16:00">14:00–16:00</option>
+              <option value="16:30-18:30">16:30–18:30</option>
             </select>
-
           </div>
-
         </div>
-
-      </section>
-
-
-      {/* STEP 2 AND 3 */}
-
-      <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-
-
-        {/* SUBJECTS */}
-
-        <section className={panelClass}>
-
-          <div className="mb-4 flex items-center justify-between">
-
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">
-              2 · Subjects
-            </p>
-
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-              {selectedSubjects.length} Selected
-            </span>
-
-          </div>
-
-          <div className="max-h-[260px] overflow-y-auto rounded-lg border border-line">
-
-            {loading ? (
-
-              <p className="p-4 text-sm text-muted">
-                Loading subjects...
-              </p>
-
-            ) : subjects.length > 0 ? (
-
-              subjects.map(subject => {
-
-                const checked = selectedSubjects.some(
-                  s => s._id === subject._id
-                );
-
-                return (
-
-                  <label
-                    key={subject._id}
-                    className="flex cursor-pointer items-center gap-3 border-b border-line p-3 last:border-0 hover:bg-emerald-50"
-                  >
-
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleSubject(subject)}
-                      className="h-4 w-4 accent-emerald-600"
-                    />
-
-                    <span className="text-sm font-semibold">
-                      {subject.name || subject.subjectName || subject.code}
-                    </span>
-
-                    <span className="ml-auto text-xs text-muted">
-                      {subject.code || ""}
-                    </span>
-
-                  </label>
-
-                );
-
-              })
-
-            ) : (
-
-              <p className="p-5 text-center text-sm text-muted">
-                No subjects found.
-              </p>
-
-            )}
-
-          </div>
-
-          <div className="mt-3 rounded-lg border border-line bg-gray-50 p-3 text-xs text-muted">
-            Hover a locked subject to see which students clash.
-          </div>
-
-        </section>
-
-
-        {/* HALLS */}
-
-        <section className={panelClass}>
-
-          <div className="mb-4 flex items-center justify-between">
-
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">
-              3 · Examination Halls
-            </p>
-
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-              {selectedHalls.length} Selected
-            </span>
-
-          </div>
-
-          <div className="max-h-[260px] overflow-y-auto rounded-lg border border-line">
-
-            {loading ? (
-
-              <p className="p-4 text-sm text-muted">
-                Loading halls...
-              </p>
-
-            ) : halls.length > 0 ? (
-
-              halls.map(hall => {
-
-                const checked = selectedHalls.some(
-                  h => h._id === hall._id
-                );
-
-                return (
-
-                  <label
-                    key={hall._id}
-                    className="flex cursor-pointer items-center gap-3 border-b border-line p-3 last:border-0 hover:bg-emerald-50"
-                  >
-
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleHall(hall)}
-                      className="h-4 w-4 accent-emerald-600"
-                    />
-
-                    <span className="text-sm font-semibold">
-                      {hall.name || hall.hallName || hall.roomNumber}
-                    </span>
-
-                  </label>
-
-                );
-
-              })
-
-            ) : (
-
-              <p className="p-5 text-center text-sm text-muted">
-                No halls found.
-              </p>
-
-            )}
-
-          </div>
-
-        </section>
-
       </div>
 
-
-      {/* STEP 4: MATCHED STUDENTS */}
-
-      <section className={`${panelClass} mb-5`}>
-
-        <div className="mb-4 flex items-center justify-between">
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">
-              4 · Matched Students
-            </p>
-
-            <h2 className="mt-1 font-serif text-xl font-semibold">
-              Student Preview
-            </h2>
+      {/* STEP 2 + 3: pickers side by side */}
+      <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+        {/* 2 · Subjects */}
+        <div className="rounded-xl border border-line bg-white p-5">
+          <div className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
+            2 · Subjects
           </div>
 
-          <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-bold">
-            {matchedStudents.length}
-          </span>
+          <div className="max-h-[280px] overflow-y-auto rounded-lg border border-line">
+            {!examOptions ? (
+              <p className="p-4 text-sm text-muted">Loading subjects…</p>
+            ) : !examOptions.subjects.length ? (
+              <p className="p-5 text-center text-sm text-muted">
+                No subjects yet. Add subjects first.
+              </p>
+            ) : (
+              subjectRows.map((subj) => (
+                <label
+                  key={subj.code}
+                  title={subj.title || undefined}
+                  aria-disabled={subj.locked ? "true" : undefined}
+                  aria-label={subj.ariaLabel || undefined}
+                  onMouseEnter={() => {
+                    if (subj.clashRolls) {
+                      setClashInfo({
+                        code: subj.code,
+                        sentence: subj.clashSentence,
+                        rolls: subj.clashRolls,
+                      });
+                    }
+                  }}
+                  onMouseLeave={() => setClashInfo(null)}
+                  className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${
+                    subj.locked
+                      ? "cursor-not-allowed bg-gray-100 opacity-65"
+                      : subj.checked
+                        ? "cursor-pointer bg-emerald-50/70"
+                        : "cursor-pointer hover:bg-gray-50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={subj.checked}
+                    disabled={subj.locked}
+                    onChange={() => handleSubjectToggle(subj.code, subj.locked)}
+                    className="h-4 w-4 accent-emerald-600 disabled:cursor-not-allowed"
+                  />
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full"
+                    style={{ background: colorFor(subj.code) }}
+                  />
+                  <span className="text-sm">
+                    <span className="font-semibold text-ink">{subj.code}</span>{" "}
+                    <span className="text-muted">{subj.name}</span>
+                  </span>
+                  <span
+                    className={`ml-auto text-xs ${
+                      subj.locked ? "font-semibold text-red-700" : "text-muted"
+                    }`}
+                  >
+                    {subj.rightText}
+                  </span>
+                </label>
+              ))
+            )}
+          </div>
 
+          {/* Clash info bar */}
+          <div
+            className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
+              clashInfo
+                ? "border-amber-200 bg-amber-50 text-amber-900"
+                : "border-line bg-gray-50 text-muted"
+            }`}
+          >
+            {clashInfo ? (
+              <>
+                <span>
+                  <b>{clashInfo.code}</b>{" "}
+                  {clashInfo.sentence.replace(`${clashInfo.code} `, "")}{" "}
+                </span>
+                <span className="font-mono">
+                  {clashInfo.rolls.slice(0, 3).join(", ")}
+                </span>
+                {clashInfo.rolls.length > 3 && (
+                  <span className="ml-1 font-semibold">
+                    +{clashInfo.rolls.length - 3} more
+                  </span>
+                )}
+              </>
+            ) : (
+              <span>Hover a locked subject to see which students clash.</span>
+            )}
+          </div>
         </div>
 
-        <div className="max-h-[260px] overflow-auto rounded-lg border border-line">
+        {/* 3 · Halls */}
+        <div className="rounded-xl border border-line bg-white p-5">
+          <div className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
+            3 · Halls
+          </div>
 
+          <div className="max-h-[324px] overflow-y-auto rounded-lg border border-line">
+            {!examOptions ? (
+              <p className="p-4 text-sm text-muted">Loading halls…</p>
+            ) : !examOptions.halls.length ? (
+              <p className="p-5 text-center text-sm text-muted">
+                No halls yet. Add halls first.
+              </p>
+            ) : (
+              examOptions.halls.map((hall) => {
+                const isFull = hall.free <= 0;
+                const checked = !isFull && pickedHalls.includes(hall.hallNo);
+
+                let rightText;
+                if (hall.booked === 0) {
+                  rightText = `${hall.seats} seats`;
+                } else if (isFull) {
+                  rightText = `🔒 full · ${hall.booked}/${hall.seats} booked`;
+                } else {
+                  rightText = `${hall.booked}/${hall.seats} booked · ${hall.free} free`;
+                }
+
+                return (
+                  <label
+                    key={hall.hallNo}
+                    className={`flex items-center gap-3 border-b border-line p-3 last:border-0 transition ${
+                      isFull
+                        ? "cursor-not-allowed bg-gray-100 opacity-65"
+                        : checked
+                          ? "cursor-pointer bg-emerald-50/70"
+                          : "cursor-pointer hover:bg-gray-50"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={isFull}
+                      onChange={() => handleHallToggle(hall.hallNo, isFull)}
+                      className="h-4 w-4 accent-emerald-600 disabled:cursor-not-allowed"
+                    />
+                    <span className="text-sm">
+                      <span className="font-semibold text-ink">
+                        {hall.hallNo}
+                      </span>{" "}
+                      <span className="text-muted">
+                        {hall.rows}×{hall.cols}
+                      </span>
+                    </span>
+                    <span
+                      className={`ml-auto text-xs ${
+                        isFull ? "font-semibold text-red-700" : "text-muted"
+                      }`}
+                    >
+                      {rightText}
+                    </span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* STEP 4: matched students */}
+      <div className="mb-5 rounded-xl border border-line bg-white p-5">
+        <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted">
+          <span>4 · Matched students</span>
+          <span>
+            {pickedCourses.length ? `${matchedStudents.length} students` : ""}
+          </span>
+        </div>
+
+        <div className="max-h-[320px] overflow-auto rounded-lg border border-line">
           <table className="w-full border-collapse text-left text-sm">
-
             <thead className="sticky top-0 bg-gray-100">
-
               <tr className="text-[11px] uppercase tracking-wide text-muted">
-
-                <th className="px-4 py-3">Roll Number</th>
+                <th className="px-4 py-3">Roll</th>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Subject</th>
-
               </tr>
-
             </thead>
-
             <tbody>
-
-              {matchedStudents.length > 0 ? (
-
-                matchedStudents.map((student, index) => (
-
-                  <tr
-                    key={student.roll || index}
-                    className="border-t border-line hover:bg-gray-50"
-                  >
-
-                    <td className="px-4 py-3 font-mono text-xs">
-                      {student.roll}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {student.name}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {student.subject}
-                    </td>
-
-                  </tr>
-
-                ))
-
-              ) : (
-
+              {matchedStudents.length === 0 ? (
                 <tr>
-
                   <td
                     colSpan="3"
                     className="px-4 py-8 text-center text-sm text-muted"
                   >
-                    Select subjects and halls to see matched students.
-
+                    Tick one or more subjects to load students.
                   </td>
-
                 </tr>
-
+              ) : (
+                matchedStudents.map((s) => (
+                  <tr
+                    key={s.roll}
+                    className="border-t border-line hover:bg-gray-50"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-medium">
+                      {s.roll}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-ink">
+                      {s.name}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted">
+                      {s.examCode}
+                    </td>
+                  </tr>
+                ))
               )}
-
             </tbody>
-
           </table>
-
         </div>
+      </div>
 
-      </section>
-
-
-      {/* BOTTOM STATUS BAR */}
-
-      <section className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
-
+      {/* status bar */}
+      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold">
-
-          <span className={`h-2.5 w-2.5 rounded-full ${
-            error ? "bg-red-500" :
-            message ? "bg-emerald-500" :
-            "bg-gray-400"
-          }`} />
-
-          <span className={error ? "text-red-600" : message ? "text-emerald-700" : "text-muted"}>
-            {error || message || "Pick subjects and halls to begin."}
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              status.kind === "bad"
+                ? "bg-red-500"
+                : status.kind === "good"
+                  ? "bg-emerald-500"
+                  : "bg-gray-400"
+            }`}
+          />
+          <span
+            className={
+              status.kind === "bad"
+                ? "text-red-600"
+                : status.kind === "good"
+                  ? "text-emerald-700"
+                  : "text-muted"
+            }
+          >
+            {status.text}
           </span>
-
         </div>
 
         <div className="flex flex-wrap gap-2">
-
           <button
             type="button"
             onClick={clearAllPicks}
-            className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-gray-50"
+            className="rounded-lg border border-line bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:bg-gray-50"
           >
-            Clear All
+            Clear all
           </button>
-
           <button
             type="button"
-            onClick={handleCreateExam}
-            disabled={loading || saving}
-            className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={generateAndSave}
+            disabled={!status.canGenerate || saving}
+            className="rounded-lg bg-brand px-5 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Creating..." : "Generate Seating & Save →"}
+            {saving ? "Generating…" : "Generate seating & save →"}
           </button>
-
         </div>
-
-      </section>
-
+      </div>
     </main>
-
   );
-
 }
