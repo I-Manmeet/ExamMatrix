@@ -20,7 +20,7 @@ function escapeHtml(s) {
 }
 
 function frontendLink(page, token) {
-  const base = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+  const base = (process.env.FRONTEND_URL || "http://127.0.0.1:5500/frontend").replace(/\/+$/, "");
   return base + "/" + page + "?token=" + encodeURIComponent(token);
 }
 
@@ -61,7 +61,7 @@ async function sendMail({ to, subject, text, html }) {
 }
 
 function sendVerificationEmail(to, name, token) {
-  const link = frontendLink("verify-email", token);
+  const link = frontendLink("verify-email.html", token);
   return sendMail({
     to,
     subject: "Verify your ExamMatrix admin email",
@@ -75,7 +75,7 @@ function sendVerificationEmail(to, name, token) {
 }
 
 function sendResetEmail(to, name, token) {
-  const link = frontendLink("reset-password", token);
+  const link = frontendLink("reset-password.html", token);
   return sendMail({
     to,
     subject: "Reset your ExamMatrix password",
@@ -89,7 +89,7 @@ function sendResetEmail(to, name, token) {
 }
 
 function sendWelcomeEmail(to, name, universityId) {
-  const link = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "") + "/login";
+  const link = (process.env.FRONTEND_URL || "http://127.0.0.1:5500/frontend").replace(/\/+$/, "") + "/login.html";
   return sendMail({
     to,
     subject: "Your ExamMatrix University ID: " + universityId,
