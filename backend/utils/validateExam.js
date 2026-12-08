@@ -1,7 +1,10 @@
 /* =========================================================
-   ExamMatrix — EXAM INPUT CHECKS
-   validateExam(body, today?) → { errors: [...], value: { examName, date, slot, subjects, halls } }
+   ExamMatrix — EXAM INPUT CHECKS + EXAM TIME RULES
+   validateExam(body, today?, nowMinutes?) → { errors: [...], value: { examName, date, slot, subjects, halls } }
    slotsOverlap("09:00-12:00", "11:00-13:00") → true
+   examPhase(exam)          → "upcoming" | "live" | "over"   (India time)
+   dutiesLockedReason(exam) → "" while invigilators may still be changed
+   hallDutyClosedReason(exam) → "" while attendance/incidents may be saved
 ========================================================= */
 
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
@@ -9,9 +12,22 @@ const SLOT_FORMAT = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/;
 const MAX_SUBJECTS = 20;
 const MAX_HALLS = 50;
 
+// hall duty opens a little before the exam and stays open a little after it
+const HALL_DUTY_OPENS_BEFORE = 30;   // minutes before the start
+const HALL_DUTY_CLOSES_AFTER = 60;   // minutes after the end
+
 // today's date in India as YYYY-MM-DD (Render's server clock is UTC)
 function todayInIndia() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+// minutes since midnight in India right now, e.g. 19:20 → 1160
+function nowMinutesInIndia() {
+  const [h, m] = new Date()
+    .toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false, hour: "2-digit", minute: "2-digit" })
+    .split(":")
+    .map(Number);
+  return (h % 24) * 60 + m;
 }
 
 // "2026-02-30" looks right but isn't a real day
@@ -58,7 +74,11 @@ function cleanList(value, upperCase) {
   return out;
 }
 
-function validateExam(body, today = todayInIndia()) {
+// nowMinutes is only worked out when `today` really is today,
+// so tests that pass a made-up date aren't affected by the clock
+function validateExam(body, today = todayInIndia(), nowMinutes) {
+  if (nowMinutes === undefined) nowMinutes = today === todayInIndia() ? nowMinutesInIndia() : null;
+
   const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
   const errors = [];
 
@@ -73,6 +93,10 @@ function validateExam(body, today = todayInIndia()) {
 
   const slot = normalizeSlot(b.slot);
   if (!slot) errors.push("Pick a valid slot, like 09:00-12:00");
+  // an exam today must start later than right now
+  else if (date === today && nowMinutes !== null && slotMinutes(slot)[0] <= nowMinutes) {
+    errors.push("The " + slot + " slot has already started today. Pick a later slot or another day");
+  }
 
   const subjects = cleanList(b.subjects, true);
   if (!subjects || subjects.length === 0) errors.push("Pick at least one subject");
@@ -85,4 +109,60 @@ function validateExam(body, today = todayInIndia()) {
   return { errors: errors, value: { examName, date, slot, subjects: subjects || [], halls: halls || [] } };
 }
 
-module.exports = { validateExam, normalizeSlot, slotsOverlap, isRealDate, todayInIndia };
+/* ---------- where an exam is in time ---------- */
+
+// the exam's date as YYYY-MM-DD, whether it is saved as text or as a Date
+function examDay(exam) {
+  const d = exam && exam.date;
+  if (d instanceof Date) return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return String(d || "").slice(0, 10);
+}
+
+// [start, end] in minutes, or null if the slot can't be read
+function examMinutes(exam) {
+  const slot = normalizeSlot(exam && exam.slot);
+  return slot ? slotMinutes(slot) : null;
+}
+
+// "upcoming" before the start, "live" during the slot, "over" after the end
+function examPhase(exam, today = todayInIndia(), nowMinutes = nowMinutesInIndia()) {
+  const day = examDay(exam);
+  if (!day) return "upcoming";
+  if (day > today) return "upcoming";
+  if (day < today) return "over";
+  const mins = examMinutes(exam);
+  if (!mins) return "upcoming";
+  if (nowMinutes < mins[0]) return "upcoming";
+  if (nowMinutes < mins[1]) return "live";
+  return "over";
+}
+
+// invigilators can only be changed before the exam starts
+function dutiesLockedReason(exam, today, nowMinutes) {
+  const phase = examPhase(exam, today, nowMinutes);
+  if (phase === "live") return "This exam has started, so its invigilators can't be changed";
+  if (phase === "over") return "This exam is over, so its invigilators can't be changed";
+  return "";
+}
+
+// attendance and incidents: from 30 min before the start to 60 min after the end of the slot
+function hallDutyClosedReason(exam, today = todayInIndia(), nowMinutes = nowMinutesInIndia()) {
+  const day = examDay(exam);
+  if (!day) return "";
+  if (day > today) return "Hall duty opens on the exam day (" + day + ")";
+  if (day < today) return "This exam is over, so attendance and incidents can't be changed";
+  const mins = examMinutes(exam);
+  if (!mins) return "";
+  if (nowMinutes < mins[0] - HALL_DUTY_OPENS_BEFORE) {
+    return "Hall duty opens " + HALL_DUTY_OPENS_BEFORE + " minutes before the exam starts";
+  }
+  if (nowMinutes > mins[1] + HALL_DUTY_CLOSES_AFTER) {
+    return "This exam is over, so attendance and incidents can't be changed";
+  }
+  return "";
+}
+
+module.exports = {
+  validateExam, normalizeSlot, slotsOverlap, isRealDate, todayInIndia, nowMinutesInIndia,
+  examPhase, dutiesLockedReason, hallDutyClosedReason
+};
