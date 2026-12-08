@@ -9,7 +9,8 @@ import PublicLayout from "./layouts/PublicLayout";
 import AdminLayout from "./layouts/AdminLayout";
 import InvigilatorLayout from "./layouts/InvigilatorLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
-
+import MyDuties from "./pages/invigilator/MyDuties";
+import HallDuty from "./pages/invigilator/HallDuty";
 import Home from "./pages/public/Home";
 import Login from "./pages/public/Login";
 import Register from "./pages/public/Register";
@@ -51,13 +52,13 @@ export default function App() {
         <Route path="exams/:examId/report" element={<Report />} />
       </Route>
 
-      {/* invigilator — Anupam */}
+      {/* invigilator */}
       <Route
         path="/invigilator"
         element={<ProtectedRoute role="invigilator"><InvigilatorLayout /></ProtectedRoute>}
       >
-        <Route index element={<ComingSoon name="My duties" owner="Anupam" />} />
-        <Route path="duty/:examId" element={<ComingSoon name="Hall duty" owner="Anupam" />} />
+        <Route index element={<MyDuties />} />
+        <Route path="duty/:examId" element={<HallDuty />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
