@@ -48,7 +48,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="upload" element={<Upload />} />
         <Route path="timetable" element={<Timetable />} />
-        <Route path="/exams/new" element={<CreateExams />} />
+        <Route path="exams/new" element={<CreateExams />} />
         <Route path="exams/:examId/seating" element={<Seating />} />
         <Route path="exams/:examId/assign" element={<Assign />} />
         <Route path="exams/:examId/report" element={<Report />} />
