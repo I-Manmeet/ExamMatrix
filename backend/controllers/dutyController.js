@@ -3,6 +3,7 @@ const { cleanExamId, readSwap } = require("../utils/dutyRequest");
 const { autoAssign } = require("../utils/autoAssign");
 const { buildBoard, checkSwap } = require("../utils/dutyBoard");
 const { toPlainDuties, toDutyDocs } = require("../utils/dutyMapper");
+const { examPhase, dutiesLockedReason } = require("../utils/validateExam");
 const { activity } = require("../utils/events");
 const Exam = require("../models/Exam");
 const Invigilator = require("../models/Invigilator");
@@ -26,13 +27,19 @@ async function loadPeople(university) {
   return { invigilators, duties: toPlainDuties(dutyDocs) };
 }
 
+// the board + where the exam is in time, so the page can lock itself
 async function board(exam, university, options) {
   const { invigilators, duties } = await loadPeople(university);
-  return buildBoard(exam, invigilators, duties, options);
+  const result = buildBoard(exam, invigilators, duties, options);
+  result.phase = examPhase(exam);
+  result.lockedReason = dutiesLockedReason(exam);
+  return result;
 }
 
-// after attendance starts, changing who was in the hall would make the report wrong
+// once the exam has started (or attendance is marked) changing who was in the hall would make the report wrong
 async function refuseIfStarted(exam) {
+  const reason = dutiesLockedReason(exam);
+  if (reason) throw new AppError(409, reason);
   if (await Attendance.exists({ exam: exam._id })) {
     throw new AppError(409, "Attendance has already been marked for this exam, so its duties are locked");
   }
